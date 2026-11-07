@@ -53,8 +53,6 @@
 (declare-function vc-responsible-backend "vc" (file))
 (declare-function vc-dir-current-file "vc-dir" ())
 (declare-function vc-dir-marked-files "vc-dir" ())
-(declare-function log-edit-empty-buffer-p "log-edit" ())
-(declare-function log-edit-set-header "log-edit" (header value))
 (declare-function log-view-current-tag "log-view" ())
 (declare-function log-view-current-entry "log-view" (&optional pos move))
 (declare-function log-view-copy-revision-as-kill "log-view" ())
@@ -86,36 +84,6 @@ This is useful for file-level sparse checkouts."
 
 (defvar czm-vc-git-sparse-path-history nil
   "Minibuffer history for sparse-checkout file selections.")
-
-;;;###autoload
-(defun czm-vc-git-log-edit-insert-merge-msg ()
-  "Prefill an empty Git log buffer from .git/MERGE_MSG.
-Does nothing unless a merge is in progress (MERGE_HEAD exists).
-Intended for `log-edit-hook', after `log-edit-insert-message-template'."
-  (when-let* (((derived-mode-p 'vc-git-log-edit-mode))
-              ((log-edit-empty-buffer-p))
-              (git-path
-               (lambda (name)
-                 (expand-file-name
-                  (car (process-lines "git" "rev-parse" "--git-path" name)))))
-              ((ignore-errors (file-exists-p (funcall git-path "MERGE_HEAD"))))
-              (file (funcall git-path "MERGE_MSG"))
-              ((file-readable-p file)))
-    (let (summary body)
-      (with-temp-buffer
-        (insert-file-contents file)
-        ;; git strips these itself only when it runs an editor.
-        (goto-char (point-min))
-        (flush-lines "^#")
-        (goto-char (point-min))
-        (setq summary (buffer-substring-no-properties (point) (pos-eol))
-              body (string-trim (buffer-substring-no-properties
-                                 (pos-eol) (point-max)))))
-      (unless (string-empty-p summary)
-        (log-edit-set-header "Summary" summary)
-        (goto-char (point-max))
-        (unless (string-empty-p body)
-          (insert body "\n"))))))
 
 (defun czm-vc-forge-diff-pullreq ()
   "Show the current Forge pull request using VC's merge-base diff.
