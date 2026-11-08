@@ -396,7 +396,18 @@ The default is `vc-log-show-limit' if > 0."
 (defun czm-vc-embark-setup ()
   "Set up Embark targets/actions for Git commits."
   (require 'embark)
-  (add-to-list 'embark-target-finders #'czm-vc-embark-target-git-commit-at-point t)
+  ;; Recognize commits before generic identifiers, after higher-priority
+  ;; targets such as active regions and minibuffer candidates.
+  (let ((finders (remq #'czm-vc-embark-target-git-commit-at-point
+                      embark-target-finders))
+        prefix)
+    (while (and finders
+                (not (eq (car finders) 'embark-target-identifier-at-point)))
+      (push (pop finders) prefix))
+    (setq embark-target-finders
+          (nconc (nreverse prefix)
+                 (list #'czm-vc-embark-target-git-commit-at-point)
+                 finders)))
 
   (defvar-keymap czm-vc-embark-git-commit-map
     :doc "Embark actions for Git commits."
